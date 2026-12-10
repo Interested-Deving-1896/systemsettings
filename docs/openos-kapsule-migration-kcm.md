@@ -1,33 +1,52 @@
-# Kapsule migration and guest management integration
+# Kapsule guest management and desktop migration integration
 
-This fork tracks KDE System Settings. The proposed OpenOS integration is an optional KCM entry point for the same migration and guest-management service used by Calamares and Kapsule Incus Manager (KIM).
+This fork tracks KDE System Settings. The OpenOS integration adds a **Virtualization**
+category for an optional Kapsule KCM. The KCM is a thin client of the Kapsule Incus
+Manager (KIM) session-bus service; it does not embed or fork the KIM daemon.
 
-## Shared contract
+## Container-management responsibilities
 
-Use the [IES Desktop Migration Contract v1](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/feat/ultraswitch-ies-migration-contract/docs/desktop-migration-contract-v1.md) and [JSON Schema](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/feat/ultraswitch-ies-migration-contract/schemas/desktop-migration/v1/contract.schema.json). System Settings is a client, not an owner of migration, backup or guest provisioning.
+- Discover whether the KIM session-bus service is available.
+- List Incus containers and virtual machines through KIM's existing `ListInstances` method.
+- Start and stop instances through KIM's `ChangeInstanceState` method.
+- Refresh state after KIM operation-completion signals.
+- Keep the System Settings UI usable when KIM is absent by showing an unavailable state.
 
-## Proposed KCM responsibilities
+KIM remains the owner of guest lifecycle, backend access, authorization and operation
+tracking. System Settings must not access Incus directly or duplicate KIM's state
+machine. Destructive actions and privileged configuration are not exposed by this
+initial KCM.
 
-- Show migration capability and operation status.
-- Launch a reviewable migration plan and display portability/warnings.
-- Link to KIM for guest lifecycle, resource and backend management.
-- Expose recovery/report history without duplicating KIM's state machine.
-- Respect user/session authorization and clearly identify privileged operations.
+## ChromeOS / ChromiumOS feature-parity target
 
-The KCM must not directly access Incus, mount or scan arbitrary source filesystems, execute UltraSwitch, or implement backup/restore. Those functions belong to BDFS/IES services.
+The longer-term UX target is a single KDE settings surface for:
 
-## UX consistency with Calamares
+- Linux development containers (Incus containers and their lifecycle).
+- Android container management through KIM's Waydroid integration.
+- Guest status, resource usage, storage, networking, profiles and recovery.
+- Clear separation between Linux and Android guest types, with capability-aware
+  controls and explicit confirmation for disruptive operations.
 
-Both surfaces use identical contract versions, capability names, plan IDs, approval action sets, portability classifications and status states. Calamares is installation-time and may hand off a report reference; System Settings is the post-install entry point. KIM remains the persistent owner of guest lifecycle.
+The current KIM D-Bus XML exposes instance listing and lifecycle methods but does
+not yet expose Waydroid provisioning/lifecycle methods. The KIM REST backend has
+Waydroid provisioning support; Android controls therefore remain a tracked parity
+gap until the D-Bus contract and KCM client expose and test those operations. Do
+not advertise full ChromeOS parity yet.
 
-## Implementation constraints
+## Shared migration contract
 
-- Keep this as an optional module; upstream KDE System Settings remains buildable without OpenOS services.
-- Add a KCM only after a stable public API, D-Bus interface, authorization policy and conformance fixtures exist.
-- Use Qt/KCM conventions and KDE accessibility/localization requirements.
-- Missing service or unsupported contract must produce a clear unavailable state, not a broken System Settings launch.
-- Never silently mutate guests or remove source/backup data.
+The optional Calamares installer integration and post-install System Settings
+surface should consume the same versioned [IES Desktop Migration Contract v1](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/feat/ultraswitch-ies-migration-contract/docs/desktop-migration-contract-v1.md)
+and [JSON Schema](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/feat/ultraswitch-ies-migration-contract/schemas/desktop-migration/v1/contract.schema.json).
+Migration discovery, backup, verification and restore remain BDFS/IES service
+responsibilities; KIM owns guest import and lifecycle.
 
-## Status
+## Build and availability
 
-This is an integration contract/documentation change only. No KCM plugin or runtime API integration is implemented by this document.
+- The KCM is built and packaged by KIM with `BUILD_KCM=ON`; it is not a hard
+  dependency of upstream KDE System Settings.
+- The Virtualization category is installed by this System Settings fork.
+- Missing KIM service or unsupported backend capabilities must produce a clear
+  unavailable state, not a broken System Settings launch.
+- Keep the feature opt-in until packaging, D-Bus authorization, accessibility,
+  localization and end-to-end tests pass.
