@@ -1,21 +1,24 @@
 # Kapsule guest management and desktop migration integration
 
 This fork tracks KDE System Settings. The OpenOS integration adds a **Virtualization**
-category for an optional Kapsule KCM. The KCM is a thin client of the Kapsule Incus
-Manager (KIM) session-bus service; it does not embed or fork the KIM daemon.
+category for an optional Kapsule KCM. The KCM is a thin client of the KIM session-bus
+service; it does not embed or fork the KIM daemon.
 
-## Container-management responsibilities
+## Initial container-management surface
 
-- Discover whether the KIM session-bus service is available.
-- List Incus containers and virtual machines through KIM's existing `ListInstances` method.
-- Start and stop instances through KIM's `ChangeInstanceState` method.
-- Refresh state after KIM operation-completion signals.
-- Keep the System Settings UI usable when KIM is absent by showing an unavailable state.
+The companion [KIM KCM implementation](https://github.com/Interested-Deving-1896/kapsule-incus-manager/pull/16):
 
-KIM remains the owner of guest lifecycle, backend access, authorization and operation
-tracking. System Settings must not access Incus directly or duplicate KIM's state
-machine. Destructive actions and privileged configuration are not exposed by this
-initial KCM.
+- Detects whether the KIM session-bus service is available.
+- Lists Incus containers and virtual machines through KIM.
+- Starts and stops instances through KIM's lifecycle API.
+- Lists Waydroid Android containers through KIM's Waydroid fleet API.
+- Creates a Waydroid container using KIM's provisioning backend, with image type,
+  architecture and optional GPU selection.
+
+KIM remains the owner of guest lifecycle, backend access, authorization and
+operation tracking. System Settings must not access Incus directly or duplicate
+KIM's state machine. Destructive deletion and force actions are not exposed by
+this initial KCM.
 
 ## ChromeOS / ChromiumOS feature-parity target
 
@@ -24,14 +27,15 @@ The longer-term UX target is a single KDE settings surface for:
 - Linux development containers (Incus containers and their lifecycle).
 - Android container management through KIM's Waydroid integration.
 - Guest status, resource usage, storage, networking, profiles and recovery.
+- Android extensions (such as GApps/MicroG), backup/restore, GPU/USB tuning and
+  cloud synchronization.
 - Clear separation between Linux and Android guest types, with capability-aware
   controls and explicit confirmation for disruptive operations.
 
-The current KIM D-Bus XML exposes instance listing and lifecycle methods but does
-not yet expose Waydroid provisioning/lifecycle methods. The KIM REST backend has
-Waydroid provisioning support; Android controls therefore remain a tracked parity
-gap until the D-Bus contract and KCM client expose and test those operations. Do
-not advertise full ChromeOS parity yet.
+The initial KCM provides basic Waydroid fleet listing and provisioning, but does
+not yet expose Android extensions, backup/restore, USB tuning, GPU
+reconfiguration or cloud sync. Do not advertise full ChromeOS parity until those
+features, authorization behavior, UI controls and end-to-end tests are complete.
 
 ## Shared migration contract
 
@@ -45,7 +49,7 @@ responsibilities; KIM owns guest import and lifecycle.
 
 - The KCM is built and packaged by KIM with `BUILD_KCM=ON`; it is not a hard
   dependency of upstream KDE System Settings.
-- The Virtualization category is installed by this System Settings fork.
+- This fork installs the Virtualization category descriptor.
 - Missing KIM service or unsupported backend capabilities must produce a clear
   unavailable state, not a broken System Settings launch.
 - Keep the feature opt-in until packaging, D-Bus authorization, accessibility,
