@@ -32,6 +32,7 @@ install(FILES
     settings-regionalsettings.desktop
 
     settings-system-administration.desktop
+    settings-virtualization.desktop
     settings-workspace-session.desktop
 
     DESTINATION ${KDE_INSTALL_DATADIR}/systemsettings/categories

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=virtualization
+X-KDE-System-Settings-Parent-Category=system-administration
+X-KDE-Weight=80
+Icon=virtualbox
+
+Name=Virtualization
+Comment=Manage containers and virtual machines
